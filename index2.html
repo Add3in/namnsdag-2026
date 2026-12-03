@@ -1,75 +1,24 @@
 <!DOCTYPE html>
-<html lang="sv">
+<html>
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
 <style>
-html, body {
+  html, body {
     margin: 0;
     padding: 0;
-    width: 100%;
+    background: #4169E1;
     height: 100%;
     overflow: hidden;
-    background: #4169E1;
-}
-
-#namnsdagBild {
+  }
+  img {
     width: 100%;
     height: 100%;
     object-fit: contain;
     display: block;
-}
+  }
 </style>
 </head>
-
 <body>
-
-<img id="namnsdagBild" alt="Dagens namnsdag">
-
-<script>
-function updateImage() {
-    const d = new Date();
-
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-
-    const imageName =
-        `namnsdag-${year}_v${year}${month}${day}.png`;
-
-    const img = document.getElementById("namnsdagBild");
-
-    // Cache-buster för informationsskärmar
-    img.src = imageName + "?t=" + Date.now();
-}
-
-// Ladda bild direkt
-updateImage();
-
-// Kontrollera ny bild var 5:e minut
-setInterval(updateImage, 5 * 60 * 1000);
-
-// Ladda om hela sidan varje dag kl 06:05
-function scheduleDailyReload() {
-    const now = new Date();
-
-    const nextReload = new Date();
-    nextReload.setHours(6, 5, 0, 0);
-
-    if (now >= nextReload) {
-        nextReload.setDate(nextReload.getDate() + 1);
-    }
-
-    const msUntilReload = nextReload - now;
-
-    setTimeout(() => {
-        location.reload();
-    }, msUntilReload);
-}
-
-scheduleDailyReload();
-</script>
-
+  <img src="namnsdag-2026_v20261203.png">
 </body>
 </html>
