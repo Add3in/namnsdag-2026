@@ -21,7 +21,7 @@ jobs:
         run: |
           RUN_DATE=$(TZ=Europe/Stockholm date +%Y-%m-%d)
           echo "RUN_DATE=$RUN_DATE" >> $GITHUB_ENV
-          echo "Using date: $RUN_DATE"
+          echo "RUN_DATE=$RUN_DATE"
 
       - name: Set up Python
         uses: actions/setup-python@v4
@@ -36,15 +36,61 @@ jobs:
         env:
           RUN_DATE: ${{ env.RUN_DATE }}
         run: |
+          echo "Generating image for: $RUN_DATE"
           python3 generate.py
-          ls -la *.png
+
+      - name: Show generated files
+        run: |
+          echo "Generated PNG files:"
+          ls -lah *.png || true
+
+      - name: Update index2.html
+        run: |
+          VERSION=${RUN_DATE//-/}
+
+          cat > index2.html << EOF
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <meta charset="UTF-8">
+            <style>
+              html, body {
+                margin: 0;
+                padding: 0;
+                background: #4169E1;
+                height: 100%;
+                overflow: hidden;
+              }
+
+              img {
+                width: 100%;
+                height: 100%;
+                object-fit: contain;
+                display: block;
+              }
+            </style>
+          </head>
+          <body>
+            <img src="namnsdag-2026_v${VERSION}.png">
+          </body>
+          </html>
+          EOF
+
+          echo "index2.html updated to:"
+          cat index2.html
+
+      - name: Git status before commit
+        run: |
+          git status
 
       - name: Commit and push
         run: |
           git config user.name "GitHub Actions"
           git config user.email "actions@github.com"
 
-          git add namnsdag-2026_v*.png
+          git add *.png index2.html
+
+          git status
 
           git commit -m "Daily update ${RUN_DATE}" || echo "No changes"
 
