@@ -4,8 +4,11 @@ on:
   workflow_dispatch:
 
   schedule:
-    - cron: "0 6 * * *" # 06:00 UTC = 07:00 svensk vintertid
-    - cron: "10 6 * * *" # 06:10 UTC = 07:10 svensk vintertid    
+    - cron: "50 5 * * *"  # 06:50 svensk vintertid
+    - cron: "0 6 * * *"   # 07:00 svensk vintertid
+    - cron: "10 6 * * *"  # 07:10 svensk vintertid
+    - cron: "20 6 * * *"  # 07:20 svensk vintertid
+
 jobs:
   update-image:
     runs-on: ubuntu-latest
@@ -20,8 +23,16 @@ jobs:
       - name: Set Swedish date
         run: |
           RUN_DATE=$(TZ=Europe/Stockholm date +%Y-%m-%d)
+
           echo "RUN_DATE=$RUN_DATE" >> $GITHUB_ENV
+
+          echo "================================="
+          echo "Current UTC time:"
+          date -u
+          echo "Current Stockholm time:"
+          TZ=Europe/Stockholm date
           echo "RUN_DATE=$RUN_DATE"
+          echo "================================="
 
       - name: Set up Python
         uses: actions/setup-python@v4
@@ -42,13 +53,15 @@ jobs:
       - name: Show generated files
         run: |
           echo "Generated PNG files:"
-          ls -lah *.png || true
+          ls -lah namnsdag-2026_v*.png || true
 
       - name: Update index2.html
+        env:
+          RUN_DATE: ${{ env.RUN_DATE }}
         run: |
           VERSION=${RUN_DATE//-/}
 
-          cat > index2.html << EOF
+          cat > index2.html <<EOF
           <!DOCTYPE html>
           <html>
           <head>
@@ -76,19 +89,21 @@ jobs:
           </html>
           EOF
 
-          echo "index2.html updated to:"
+          echo "Updated index2.html:"
           cat index2.html
 
-      - name: Git status before commit
+      - name: Show git status
         run: |
           git status
 
       - name: Commit and push
+        env:
+          RUN_DATE: ${{ env.RUN_DATE }}
         run: |
           git config user.name "GitHub Actions"
           git config user.email "actions@github.com"
 
-          git add *.png index2.html
+          git add namnsdag-2026_v*.png index2.html
 
           git status
 
