@@ -82,7 +82,7 @@ jobs:
             </style>
           </head>
           <body>
-            <img src="namnsdag-2026_v${VERSION}.png">
+            <img src="namnsdag-2026_v${VERSION}.png?v=${VERSION}">
           </body>
           </html>
           EOF
