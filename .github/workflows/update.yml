@@ -4,8 +4,8 @@ on:
   workflow_dispatch:
 
   schedule:
-    - cron: "0 1 * * *"   # 02:00 svensk vintertid
-    - cron: "10 1 * * *"  # 02:10 svensk vintertid (reserv)
+    - cron: "15 7 * * *"
+
 
 jobs:
   update-image:
