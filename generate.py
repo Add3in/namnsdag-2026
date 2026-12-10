@@ -1,20 +1,8 @@
 from PIL import Image, ImageDraw, ImageFont
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 import json
 import os
-
-# ===== Datum =====
-
-run_date = os.environ.get("RUN_DATE")
-
-if run_date:
-    now = datetime.strptime(run_date, "%Y-%m-%d")
-else:
-    # Fallback om RUN_DATE saknas
-    now = datetime.now(ZoneInfo("Europe/Stockholm"))
-
-print(f"Using date: {now.strftime('%Y-%m-%d')}")
 
 # ===== Data =====
 
@@ -47,24 +35,16 @@ WEEKDAYS = [
     "Söndag",
 ]
 
-# ===== Typsnitt =====
 
 def load_font(size):
     return ImageFont.truetype("DejaVuSans.ttf", size)
 
-# ===== Bild =====
 
-def generate_image():
-    month = f"{now.month:02d}"
-    day = f"{now.day:02d}"
+def create_image(target_date):
+    mm = f"{target_date.month:02d}"
+    dd = f"{target_date.day:02d}"
 
-    key = f"{month}-{day}"
-
-    date_text = (
-        f"{WEEKDAYS[now.weekday()]} "
-        f"{int(day)} "
-        f"{MONTHS[now.month]}"
-    )
+    key = f"{mm}-{dd}"
 
     item = DB.get(
         key,
@@ -74,9 +54,15 @@ def generate_image():
         }
     )
 
-    names = " & ".join(item.get("namnsdag", []))
+    namn = " & ".join(item.get("namnsdag", []))
 
-    name_text = f"Namnsdag: {names}"
+    date_text = (
+        f"{WEEKDAYS[target_date.weekday()]} "
+        f"{target_date.day} "
+        f"{MONTHS[target_date.month]}"
+    )
+
+    namn_text = f"Namnsdag: {namn}"
 
     img = Image.new("RGB", (1920, 1080), "#4169E1")
     draw = ImageDraw.Draw(img)
@@ -91,20 +77,11 @@ def generate_image():
     font_date = load_font(100)
     font_name = load_font(70)
 
-    bbox_date = draw.textbbox(
-        (0, 0),
-        date_text,
-        font=font_date
-    )
+    date_bbox = draw.textbbox((0, 0), date_text, font=font_date)
+    name_bbox = draw.textbbox((0, 0), namn_text, font=font_name)
 
-    bbox_name = draw.textbbox(
-        (0, 0),
-        name_text,
-        font=font_name
-    )
-
-    date_width = bbox_date[2] - bbox_date[0]
-    name_width = bbox_name[2] - bbox_name[0]
+    date_width = date_bbox[2] - date_bbox[0]
+    name_width = name_bbox[2] - name_bbox[0]
 
     center_x = 960
     center_y = 540
@@ -118,19 +95,35 @@ def generate_image():
 
     draw.text(
         (center_x - name_width // 2, center_y + 20),
-        name_text,
+        namn_text,
         fill="white",
         font=font_name
     )
 
-    version = now.strftime("%Y%m%d")
+    version = target_date.strftime("%Y%m%d")
     filename = f"namnsdag-2026_v{version}.png"
 
     print(f"Creating: {filename}")
 
     img.save(filename)
 
-    print("Image generated successfully")
 
-if __name__ == "__main__":
-    generate_image()
+# ===== Startdatum =====
+
+run_date = os.environ.get("RUN_DATE")
+
+if run_date:
+    base_date = datetime.strptime(run_date, "%Y-%m-%d")
+else:
+    base_date = datetime.now(ZoneInfo("Europe/Stockholm"))
+
+print(f"Base date: {base_date.strftime('%Y-%m-%d')}")
+
+# ===== Skapa idag + imorgon =====
+
+create_image(base_date)
+
+tomorrow = base_date + timedelta(days=1)
+create_image(tomorrow)
+
+print("Done.")
