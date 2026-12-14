@@ -1,25 +1,58 @@
 <!DOCTYPE html>
-<html>
+<html lang="sv">
 <head>
-  <meta charset="UTF-8">
-  <style>
-    html, body {
-      margin: 0;
-      padding: 0;
-      background: #4169E1;
-      height: 100%;
-      overflow: hidden;
-    }
+<meta charset="UTF-8">
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    background: #4169E1;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
 
-    img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      display: block;
-    }
-  </style>
+img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+</style>
 </head>
 <body>
-  <img src="namnsdag-2026_v20261213.png?v=20261213">
+
+<img id="namnsdagBild" alt="Dagens namnsdag">
+
+<script>
+function updateImage() {
+    const now = new Date();
+
+    const dateParts = new Intl.DateTimeFormat("sv-SE", {
+        timeZone: "Europe/Stockholm",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+    }).formatToParts(now);
+
+    const getPart = type =>
+        dateParts.find(p => p.type === type).value;
+
+    const year = getPart("year");
+    const month = getPart("month");
+    const day = getPart("day");
+
+    const version = `${year}${month}${day}`;
+
+    document.getElementById("namnsdagBild").src =
+        `namnsdag-${year}_v${version}.png?v=${version}`;
+}
+
+updateImage();
+
+// Kontrollera datumet varje minut
+setInterval(updateImage, 60000);
+</script>
+
 </body>
 </html>
