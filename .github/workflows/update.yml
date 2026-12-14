@@ -4,7 +4,6 @@ on:
   workflow_dispatch:
 
   schedule:
-    # UTC-tider, motsvarar 02:00 och 02:10 svensk vintertid
     - cron: "0 1 * * *"
     - cron: "10 1 * * *"
 
@@ -29,18 +28,15 @@ jobs:
         shell: bash
         run: |
           RUN_DATE=$(TZ=Europe/Stockholm date +%Y-%m-%d)
-
           echo "RUN_DATE=$RUN_DATE" >> "$GITHUB_ENV"
 
-          echo "================================="
-          echo "UTC:"
+          echo "UTC time:"
           date -u
 
-          echo "Stockholm:"
+          echo "Swedish time:"
           TZ=Europe/Stockholm date
 
           echo "RUN_DATE=$RUN_DATE"
-          echo "================================="
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -63,9 +59,28 @@ jobs:
           TOMORROW=$(date -d "$RUN_DATE + 1 day" +%Y%m%d)
 
           echo "Checking today's image:"
+          ls -lh "namnsdag-2026_v${TODAY}.png"
           test -s "namnsdag-2026_v${TODAY}.png"
 
           echo "Checking tomorrow's image:"
+          ls -lh "namnsdag-2026_v${TOMORROW}.png"
           test -s "namnsdag-2026_v${TOMORROW}.png"
 
-          echo "Both images exist
+          echo "Both images verified successfully!"
+
+      - name: Commit and push
+        shell: bash
+        run: |
+          git config user.name "GitHub Actions"
+          git config user.email "actions@github.com"
+
+          git add namnsdag-2026_v*.png
+
+          if git diff --cached --quiet; then
+            echo "No new images to commit"
+          else
+            git commit -m "Daily update ${RUN_DATE}"
+            git push origin main
+          fi
+
+          echo "Workflow completed successfully!"
