@@ -4,98 +4,68 @@ on:
   workflow_dispatch:
 
   schedule:
+    # UTC-tider, motsvarar 02:00 och 02:10 svensk vintertid
     - cron: "0 1 * * *"
     - cron: "10 1 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: namnsdag-update
+  cancel-in-progress: false
 
 jobs:
   update-image:
     runs-on: ubuntu-latest
 
-    permissions:
-      contents: write
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Set Swedish date
+        shell: bash
         run: |
           RUN_DATE=$(TZ=Europe/Stockholm date +%Y-%m-%d)
 
-          echo "RUN_DATE=$RUN_DATE" >> $GITHUB_ENV
+          echo "RUN_DATE=$RUN_DATE" >> "$GITHUB_ENV"
 
           echo "================================="
           echo "UTC:"
           date -u
+
           echo "Stockholm:"
           TZ=Europe/Stockholm date
+
           echo "RUN_DATE=$RUN_DATE"
           echo "================================="
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
       - name: Install dependencies
         run: |
-          pip install pillow
+          python -m pip install pillow
 
-      - name: Generate image
-        env:
-          RUN_DATE: ${{ env.RUN_DATE }}
+      - name: Generate images
         run: |
-          echo "Generating image for $RUN_DATE"
+          echo "Generating images for $RUN_DATE"
           python3 generate.py
 
-      - name: Show generated files
+      - name: Verify generated images
+        shell: bash
         run: |
-          echo "Generated files:"
-          ls -lah namnsdag-2026_v*.png || true
+          TODAY=$(date -d "$RUN_DATE" +%Y%m%d)
+          TOMORROW=$(date -d "$RUN_DATE + 1 day" +%Y%m%d)
 
-      - name: Update index2.html
-        env:
-          RUN_DATE: ${{ env.RUN_DATE }}
-        run: |
-          VERSION=${RUN_DATE//-/}
+          echo "Checking today's image:"
+          test -s "namnsdag-2026_v${TODAY}.png"
 
-          cat > index2.html <<EOF
-          <!DOCTYPE html>
-          <html>
-          <head>
-            <meta charset="UTF-8">
-            <style>
-              html, body {
-                margin: 0;
-                padding: 0;
-                background: #4169E1;
-                height: 100%;
-                overflow: hidden;
-              }
+          echo "Checking tomorrow's image:"
+          test -s "namnsdag-2026_v${TOMORROW}.png"
 
-              img {
-                width: 100%;
-                height: 100%;
-                object-fit: contain;
-                display: block;
-              }
-            </style>
-          </head>
-          <body>
-            <img src="namnsdag-2026_v${VERSION}.png?v=${VERSION}">
-          </body>
-          </html>
-          EOF
-
-      - name: Commit and push
-        env:
-          RUN_DATE: ${{ env.RUN_DATE }}
-        run: |
-          git config user.name "GitHub Actions"
-          git config user.email "actions@github.com"
-
-          git add namnsdag-2026_v*.png index2.html
-
-          git commit -m "Daily update ${RUN_DATE}" || echo "No changes"
-
-          git push
+          echo "Both images exist
